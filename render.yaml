@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: finora
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: python -c "from app import create_app; from app.extensions import db; app=create_app(); app.app_context().push(); db.create_all()"
+    startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_PORT
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_USE_TLS
+        sync: false
+      - key: MAIL_USE_SSL
+        sync: false
+      - key: MAIL_DEFAULT_SENDER
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
