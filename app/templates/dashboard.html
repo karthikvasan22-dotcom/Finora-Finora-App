@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f5f7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Finora">
+    <link rel="manifest" href="{{ url_for('web.manifest_json') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/finora-192.png') }}">
+    <title>Finora — Your money, made clear</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=20261220"></script>
+  </head>
+  <body>
+    <section class="auth-screen" id="auth-screen" hidden>
+      <a class="brand auth-brand" href="/" aria-label="Finora home">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="circle-dollar-sign"></i></span>
+        <span>finora</span>
+      </a>
+      <div class="auth-card">
+        <p class="eyebrow">A clearer view of your money</p>
+        <h1 id="auth-title">Welcome back.</h1>
+        <p class="auth-copy" id="auth-copy">Sign in to see your monthly picture.</p>
+        <form id="auth-form">
+          <label class="field-label" for="auth-identity" id="identity-label">Email or username</label>
+          <input id="auth-identity" name="identity" autocomplete="username" required>
+          <label class="field-label" for="auth-email" id="email-label" hidden>Email address</label>
+          <input id="auth-email" name="email" type="email" autocomplete="email" hidden>
+          <div class="password-label-row" id="password-label-row">
+            <label class="field-label" id="auth-password-label" for="auth-password">Password</label>
+            <button class="text-button forgot-password-button" id="forgot-password-button" type="button">Forgot password?</button>
+          </div>
+          <div class="password-input-wrap" id="password-input-wrap">
+            <input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+            <button class="password-toggle" id="password-toggle" type="button" aria-label="Show password"><i data-lucide="eye"></i></button>
+          </div>
+          <label class="field-label" id="auth-confirm-password-label" for="auth-confirm-password" hidden>Confirm new password</label>
+          <input id="auth-confirm-password" name="confirm-password" type="password" autocomplete="new-password" minlength="8" hidden>
+          <button class="button button-primary auth-submit" type="submit" id="auth-submit">Sign in</button>
+          <p class="inline-error" id="auth-error" role="alert" hidden></p>
+          <p class="inline-success" id="auth-success" role="status" hidden></p>
+        </form>
+        <p class="auth-switch" id="auth-switch">
+          New to Finora? <button class="text-button" type="button" id="auth-switch-button">Create an account</button>
+        </p>
+      </div>
+      <p class="auth-footnote">Your finances, understood at a glance.</p>
+    </section>
+
+    <div class="app-shell" id="app-shell" hidden>
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="Finora dashboard">
+          <span class="brand-mark" aria-hidden="true"><i data-lucide="circle-dollar-sign"></i></span>
+          <span>finora</span>
+        </a>
+        <p class="nav-caption">YOUR FINANCES</p>
+        <nav class="main-nav" id="desktop-nav">
+          <button class="nav-item active" type="button" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+          <button class="nav-item" type="button" data-page="transactions"><i data-lucide="arrow-left-right"></i><span>Transactions</span></button>
+          <button class="nav-item" type="button" data-page="loans"><i data-lucide="landmark"></i><span>Loans &amp; EMI</span></button>
+          <button class="nav-item" type="button" data-page="budgets"><i data-lucide="chart-no-axes-column-increasing"></i><span>Budgets</span></button>
+          <button class="nav-item" type="button" data-page="savings"><i data-lucide="piggy-bank"></i><span>Savings</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <button class="nav-item" type="button" data-page="settings"><i data-lucide="settings-2"></i><span>Settings</span></button>
+          <button class="profile-row" id="sidebar-account-button" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span class="avatar" id="profile-avatar">F</span>
+            <span class="profile-copy"><strong id="profile-name">Finora user</strong><small>Personal account</small></span>
+            <i class="profile-chevron" data-lucide="chevron-down" aria-hidden="true"></i>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand brand">
+            <span class="brand-mark" aria-hidden="true"><i data-lucide="circle-dollar-sign"></i></span><span>finora</span>
+          </div>
+          <div class="breadcrumb"><span>My finances</span><i data-lucide="chevron-right"></i><strong id="page-breadcrumb">Dashboard</strong></div>
+          <div class="topbar-actions">
+            <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle appearance"><i data-lucide="moon"></i></button>
+            <button class="topbar-account-button" id="topbar-avatar" type="button" aria-label="Open account menu" aria-haspopup="menu" aria-expanded="false">F</button>
+          </div>
+        </header>
+
+        <section class="content-view" id="dashboard-view" data-page-view="dashboard">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow" id="today-label">YOUR MONTH AT A GLANCE</p>
+              <h1>Monthly overview</h1>
+              <p class="page-subtitle">Your finances, at a glance.</p>
+            </div>
+            <div class="month-picker">
+              <input type="hidden" id="month-picker" aria-label="Choose dashboard month">
+              <button class="month-picker-button" id="month-picker-button" type="button" aria-haspopup="dialog" aria-expanded="false">
+                <i data-lucide="calendar-days" aria-hidden="true"></i>
+                <span id="month-picker-label">This month</span>
+                <i class="month-picker-chevron" data-lucide="chevron-down" aria-hidden="true"></i>
+              </button>
+              <div class="month-picker-popover" id="month-picker-popover" role="dialog" aria-label="Choose a month" hidden>
+                <div class="month-picker-header">
+                  <button class="month-picker-nav" id="month-picker-prev" type="button" aria-label="Previous year"><i data-lucide="chevron-left"></i></button>
+                  <strong id="month-picker-year"></strong>
+                  <button class="month-picker-nav" id="month-picker-next" type="button" aria-label="Next year"><i data-lucide="chevron-right"></i></button>
+                </div>
+                <div class="month-picker-grid" id="month-picker-grid"></div>
+                <button class="month-picker-today" id="month-picker-today" type="button">Back to this month</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inline-error dashboard-error" id="dashboard-error" role="alert" hidden></div>
+
+          <section class="balance-strip" aria-label="Available balance">
+            <div>
+              <span class="balance-label">Available balance</span>
+              <strong id="available-balance">$0.00</strong>
+              <span class="balance-caption">Income received less expenses and EMIs paid this month.</span>
+            </div>
+          </section>
+
+          <section class="metric-grid" aria-label="Monthly summary" aria-busy="true" id="metric-grid">
+            <article class="metric-card">
+              <div class="metric-topline"><span>Income</span></div>
+              <strong class="metric-value" data-metric="income">$0.00</strong>
+              <div class="metric-foot"><span class="change-pill" data-change="income">—</span><span>vs. last month</span></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-topline"><span>Expenses</span></div>
+              <strong class="metric-value" data-metric="expenses">$0.00</strong>
+              <div class="metric-foot"><span class="change-pill" data-change="expenses">—</span><span>vs. last month</span></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-topline"><span>Savings</span></div>
+              <strong class="metric-value" data-metric="savings">$0.00</strong>
+              <div class="metric-foot"><span class="change-pill" data-change="savings">—</span><span>vs. last month</span></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-topline"><span>EMI obligation</span></div>
+              <strong class="metric-value" data-metric="emi">$0.00</strong>
+              <div class="metric-foot"><span class="change-pill" data-change="emi">—</span><span>vs. last month</span></div>
+            </article>
+          </section>
+
+          <section class="health-card" aria-labelledby="health-title">
+            <div class="health-heading">
+              <div>
+                <p class="eyebrow">FINANCIAL HEALTH</p>
+                <h2 id="health-title">Your monthly picture</h2>
+                <p class="section-copy">A plain-English view of your recorded numbers.</p>
+              </div>
+              <span class="health-status status-neutral" id="health-overall">Loading</span>
+            </div>
+            <div class="health-grid" id="health-indicators" aria-live="polite">
+              <div class="health-indicator"><span class="health-dot"></span><div><strong>Savings rate</strong><p>Loading your savings picture.</p></div><b>—</b></div>
+              <div class="health-indicator"><span class="health-dot"></span><div><strong>EMI burden</strong><p>Loading your EMI picture.</p></div><b>—</b></div>
+              <div class="health-indicator"><span class="health-dot"></span><div><strong>Budget use</strong><p>Loading your budget picture.</p></div><b>—</b></div>
+              <div class="health-indicator"><span class="health-dot"></span><div><strong>Expense ratio</strong><p>Loading your expense picture.</p></div><b>—</b></div>
+            </div>
+          </section>
+
+          <div class="charts-heading">
+            <div><p class="eyebrow">MONTHLY TRENDS</p><h2>Cash flow and spending</h2></div>
+          </div>
+          <section class="chart-grid" aria-label="Monthly charts" aria-busy="true" id="chart-grid">
+            <article class="chart-card">
+              <div class="chart-title"><div><h3>Income &amp; expenses</h3><p>This month compared to last</p></div></div>
+              <div class="chart-wrap"><canvas id="income-chart" aria-label="Income and expenses compared by month" role="img"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title"><div><h3>Spending by category</h3><p>Expenses this month</p></div></div>
+              <div class="chart-wrap"><canvas id="category-chart" aria-label="Expenses by category" role="img"></canvas><p class="chart-empty" hidden>No expenses recorded in this month yet.</p></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title"><div><h3>Daily spending</h3><p>Recorded expenses by day</p></div></div>
+              <div class="chart-wrap"><canvas id="daily-chart" aria-label="Daily spending this month" role="img"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title"><div><h3>EMI schedule</h3><p>Scheduled payments by loan</p></div></div>
+              <div class="chart-wrap"><canvas id="emi-chart" aria-label="EMI amounts by loan" role="img"></canvas><p class="chart-empty" hidden>No EMIs are scheduled for this month.</p></div>
+            </article>
+          </section>
+
+          <section class="yearly-note">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <p><strong>A small projection, not a promise.</strong> If this month’s savings repeated for 12 months, that would be <b id="yearly-savings">$0.00</b>. <span id="yearly-assumption">This is this month's savings multiplied by 12.</span></p>
+          </section>
+          <p class="disclaimer">This dashboard describes recorded activity. It does not provide personal financial advice.</p>
+        </section>
+
+        <section class="content-view" data-page-view="transactions" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR MONEY, RECORDED</p><h1>Transactions</h1><p class="page-subtitle">A clear list of what came in and what went out.</p></div>
+            <button class="button button-primary" id="new-transaction-button" type="button"><i data-lucide="plus"></i><span>Add transaction</span></button>
+          </div>
+          <div class="inline-error page-error" id="transactions-error" role="alert" hidden></div>
+          <div class="page-toolbar">
+            <div class="tab-switch" role="tablist" aria-label="Transaction type">
+              <button class="tab-button active" type="button" role="tab" aria-selected="true" data-transaction-tab="expense">Expenses</button>
+              <button class="tab-button" type="button" role="tab" aria-selected="false" data-transaction-tab="income">Income</button>
+              <button class="tab-button" type="button" role="tab" aria-selected="false" data-transaction-tab="recurring">Recurring</button>
+            </div>
+            <div class="filter-row" id="transaction-filters">
+              <label class="search-field"><i data-lucide="search" aria-hidden="true"></i><span class="visually-hidden">Search transactions</span><input id="transaction-search" type="search" placeholder="Search transactions"></label>
+              <label class="select-field"><span class="visually-hidden">Filter by category</span><select id="transaction-category-filter"><option value="">All categories</option></select></label>
+              <label class="date-control"><span class="visually-hidden">Filter by month</span><input id="transaction-month-filter" type="month"></label>
+              <label class="select-field"><span class="visually-hidden">Sort transactions</span><select id="transaction-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="amount">Amount</option></select></label>
+            </div>
+          </div>
+          <div class="period-summary" id="period-summary">
+            <div class="period-heading"><div><p class="eyebrow">TOTALS</p><strong id="summary-range-label">This month</strong></div><label class="date-control"><span class="visually-hidden">Choose a date for period totals</span><input id="summary-date" type="date"></label></div>
+            <div class="period-tabs" role="tablist" aria-label="Totals period">
+              <button class="period-button" type="button" data-period="daily">Day</button>
+              <button class="period-button" type="button" data-period="weekly">Week</button>
+              <button class="period-button active" type="button" data-period="monthly">Month</button>
+            </div>
+            <div class="period-values">
+              <div><span>Income</span><strong id="period-income">$0.00</strong></div>
+              <div><span>Expenses</span><strong id="period-expenses">$0.00</strong></div>
+              <div><span>Net</span><strong id="period-net">$0.00</strong></div>
+            </div>
+          </div>
+          <div class="list-card">
+            <div class="list-card-heading"><div><h2 id="transaction-list-title">Recent expenses</h2><p id="transaction-list-caption">Your transactions, newest first.</p></div><span class="count-label" id="transaction-count">0 items</span></div>
+            <div class="page-loading" id="transactions-loading" hidden><span class="loading-line"></span><span class="loading-line"></span><span class="loading-line"></span></div>
+            <div class="table-wrap" id="transaction-table-wrap">
+              <table class="data-table">
+                <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Category</th><th scope="col">Amount</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody id="transaction-rows"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="transactions-empty" hidden><span class="empty-icon"><i data-lucide="receipt-text"></i></span><strong id="transactions-empty-title">Nothing recorded here yet.</strong><p id="transactions-empty-copy">Add your first expense to start seeing patterns.</p><button class="button button-primary" id="empty-add-transaction" type="button">Add transaction</button></div>
+          </div>
+          <div class="list-card recurring-card" id="recurring-list-card" hidden>
+            <div class="list-card-heading"><div><h2>Monthly entries</h2><p>Generated once for each active month.</p></div></div>
+            <div id="recurring-rows"></div>
+            <div class="empty-state" id="recurring-empty" hidden><span class="empty-icon"><i data-lucide="repeat-2"></i></span><strong>No recurring items yet.</strong><p>Add salary, rent or a bill, then Finora can add its monthly entry for you.</p><button class="button button-primary" id="add-recurring-button" type="button">Add recurring item</button></div>
+          </div>
+        </section>
+
+        <section class="content-view" data-page-view="loans" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">PAYMENTS, MADE CLEAR</p><h1>Loans &amp; EMI</h1><p class="page-subtitle">See what is scheduled and what you have paid.</p></div>
+            <button class="button button-primary" id="new-loan-button" type="button"><i data-lucide="plus"></i>Add loan</button>
+          </div>
+          <div class="inline-error page-error" id="loans-error" role="alert" hidden></div>
+          <div class="summary-grid three-up">
+            <article class="summary-card"><span>Total borrowed</span><strong id="loans-total-principal">$0.00</strong></article>
+            <article class="summary-card"><span>Principal remaining</span><strong id="loans-outstanding">$0.00</strong></article>
+            <article class="summary-card"><span>Monthly EMI</span><strong id="loans-monthly-emi">$0.00</strong></article>
+          </div>
+          <div class="section-title-row"><div><p class="eyebrow">YOUR LOANS</p><h2>Loan overview</h2></div></div>
+          <div class="page-loading" id="loans-loading" hidden><span class="loading-line"></span><span class="loading-line"></span></div>
+          <div class="loan-grid" id="loan-list"></div>
+          <div class="empty-state standalone-empty" id="loans-empty" hidden><span class="empty-icon"><i data-lucide="landmark"></i></span><strong>No loans added yet.</strong><p>Add a loan to see its monthly payment and projected finish date.</p><button class="button button-primary" id="empty-add-loan" type="button">Add a loan</button></div>
+        </section>
+
+        <section class="content-view" data-page-view="budgets" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">A GENTLE PLAN FOR THE MONTH</p><h1>Budgets</h1><p class="page-subtitle">See how spending compares with the amounts you set.</p></div>
+          </div>
+          <div class="inline-error page-error" id="budgets-error" role="alert" hidden></div>
+          <div class="budget-overview">
+            <div class="budget-overview-copy"><span class="eyebrow">THIS MONTH’S SPENDING</span><strong id="budget-spending">$0.00</strong><span id="budget-change">Compared with last month</span></div>
+            <div class="upcoming-box"><div class="upcoming-title"><i data-lucide="calendar-clock"></i><div><strong>Upcoming EMIs</strong><span>Scheduled for this month</span></div></div><div id="upcoming-emis"></div><p class="quiet-empty" id="upcoming-empty" hidden>No EMIs are scheduled this month.</p></div>
+          </div>
+          <div class="section-title-row"><div><p class="eyebrow">YOUR PLAN</p><h2>Monthly budgets</h2></div><label class="date-control"><span class="visually-hidden">Budget month</span><input type="month" id="budget-month"></label></div>
+          <div class="page-loading" id="budgets-loading" hidden><span class="loading-line"></span><span class="loading-line"></span></div>
+          <div class="budget-list" id="budget-list"></div>
+          <div class="empty-state standalone-empty" id="budgets-empty" hidden><span class="empty-icon"><i data-lucide="chart-no-axes-column-increasing"></i></span><strong>No budgets for this month yet.</strong><p>Set a total or category amount to make your spending easier to follow.</p></div>
+          <form class="inline-create-form" id="budget-form">
+            <div><p class="eyebrow">MAKE A PLAN</p><h2>Set a monthly budget</h2><p>Amounts can be changed whenever your month changes.</p></div>
+            <label><span>Category</span><select id="budget-category"><option value="">Total monthly budget</option></select></label>
+            <label><span>Monthly amount</span><input id="budget-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label>
+            <button class="button button-primary" type="submit">Save budget</button>
+          </form>
+        </section>
+
+        <section class="content-view" data-page-view="savings" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">SAVING, ONE STEP AT A TIME</p><h1>Savings goals</h1><p class="page-subtitle">Keep track of what you are putting aside for.</p></div>
+            <button class="button button-primary" id="new-goal-button" type="button"><i data-lucide="plus"></i>Add a goal</button>
+          </div>
+          <div class="inline-error page-error" id="savings-error" role="alert" hidden></div>
+          <div class="page-loading" id="goals-loading" hidden><span class="loading-line"></span><span class="loading-line"></span></div>
+          <div class="goal-grid" id="goal-list"></div>
+          <div class="empty-state standalone-empty" id="goals-empty" hidden><span class="empty-icon"><i data-lucide="piggy-bank"></i></span><strong>No savings goals yet.</strong><p>Choose something you are saving toward and give it a name.</p><button class="button button-primary" id="empty-add-goal" type="button">Add a savings goal</button></div>
+        </section>
+
+        <section class="content-view" data-page-view="settings" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR ACCOUNT, YOUR WAY</p><h1>Settings</h1><p class="page-subtitle">Manage the details behind your Finora account.</p></div>
+          </div>
+          <div class="inline-error page-error" id="settings-error" role="alert" hidden></div>
+          <div class="page-loading" id="settings-loading" hidden><span class="loading-line"></span><span class="loading-line"></span></div>
+          <div class="settings-grid">
+            <form class="settings-card" id="profile-form">
+              <div class="list-card-heading"><div><h2>Profile &amp; appearance</h2><p>Your name, currency and theme preferences.</p></div></div>
+              <label class="settings-field"><span>Name</span><input id="settings-username" maxlength="80" required></label>
+              <label class="settings-field"><span>Email</span><input id="settings-email" type="email" maxlength="255" required></label>
+              <label class="settings-field"><span>Currency</span><select id="settings-currency"><option value="USD">US dollar · USD</option><option value="CAD">Canadian dollar · CAD</option><option value="EUR">Euro · EUR</option><option value="GBP">British pound · GBP</option><option value="INR">Indian rupee · INR</option><option value="AUD">Australian dollar · AUD</option><option value="JPY">Japanese yen · JPY</option></select></label>
+              <label class="settings-field"><span>Appearance</span><select id="settings-theme"><option value="system">Match device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+              <button class="button button-primary" type="submit">Save preferences</button>
+            </form>
+            <div class="settings-card">
+              <form id="password-form">
+                <div class="list-card-heading"><div><h2>Password</h2><p>Use at least eight characters.</p></div></div>
+                <label class="settings-field"><span>New password</span><input id="settings-password" type="password" minlength="8" autocomplete="new-password" required></label>
+                <button class="button button-secondary" type="submit">Update password</button>
+              </form>
+              <div class="settings-divider"></div>
+              <div class="list-card-heading"><div><h2>Your data</h2>              <p>Download your transaction history as a ZIP with a CSV and placeholder image.</p></div></div>
+              <button class="button button-secondary export-link" id="export-transactions-button" type="button"><i data-lucide="download"></i>Export transactions</button>
+            </div>
+            <section class="settings-card install-card">
+              <div><p class="eyebrow">FINORA ON YOUR PHONE</p><h2>Install Finora</h2><p>Add Finora to your home screen for a full-screen app experience. Your account data stays on the server and is not saved for offline use.</p></div>
+              <button class="button button-secondary" id="install-app-button" type="button">Install app</button>
+              <p class="install-status" id="install-status" role="status" hidden></p>
+            </section>
+            <section class="settings-card danger-card">
+              <div><p class="eyebrow">ACCOUNT CONTROL</p><h2>Delete your account</h2><p>This permanently deletes your account and its finance records.</p></div>
+              <button class="button button-danger" id="delete-account-button" type="button">Delete account</button>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <button class="add-expense-button" id="add-expense-button" type="button" aria-label="Add an expense">
+        <i data-lucide="plus" aria-hidden="true"></i><span>Add Expense</span>
+      </button>
+
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation">
+        <button class="mobile-nav-item active" type="button" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
+        <button class="mobile-nav-item" type="button" data-page="transactions"><i data-lucide="arrow-left-right"></i><span>Activity</span></button>
+        <button class="mobile-nav-item" type="button" data-page="loans"><i data-lucide="landmark"></i><span>Loans</span></button>
+        <button class="mobile-nav-item" type="button" data-page="budgets"><i data-lucide="chart-no-axes-column-increasing"></i><span>Budgets</span></button>
+        <button class="mobile-nav-item" type="button" data-page="savings"><i data-lucide="piggy-bank"></i><span>Savings</span></button>
+        <button class="mobile-nav-item account-nav-button" id="mobile-account-button" type="button" aria-label="Open account menu" aria-haspopup="menu" aria-expanded="false"><span class="mobile-nav-avatar avatar" id="mobile-avatar">F</span><span>Account</span></button>
+      </nav>
+      <div class="account-menu" id="account-menu" role="menu" aria-label="Account options" hidden>
+        <div class="account-menu-header">
+          <span class="avatar" id="account-menu-avatar">F</span>
+          <span class="profile-copy"><strong id="account-menu-name">Finora user</strong><small>Personal account</small></span>
+        </div>
+        <button class="account-menu-item" id="account-settings-button" type="button" role="menuitem"><i data-lucide="settings-2"></i><span>Settings</span><i data-lucide="chevron-right"></i></button>
+        <button class="account-menu-item" id="switch-account-button" type="button" role="menuitem"><i data-lucide="users-round"></i><span>Switch account</span><i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+
+    <dialog class="expense-sheet" id="expense-dialog" aria-labelledby="expense-title">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-heading">
+        <div><p class="eyebrow">A QUICK NOTE</p><h2 id="expense-title">Add an expense</h2></div>
+        <button class="icon-button" id="close-expense" type="button" aria-label="Close expense form"><i data-lucide="x"></i></button>
+      </div>
+      <form id="expense-form">
+        <label class="field-label" for="expense-amount">How much?</label>
+        <div class="amount-input-wrap"><span id="currency-prefix">$</span><input id="expense-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required></div>
+        <label class="field-label" for="expense-description">What was it for?</label>
+        <input id="expense-description" maxlength="160" placeholder="e.g. Coffee with a friend" required>
+        <label class="field-label" for="expense-date">When?</label>
+        <input id="expense-date" type="date" required>
+        <label class="field-label">Choose a category <span class="optional-label">optional</span></label>
+        <div class="category-chips" id="category-chips" aria-label="Expense categories"></div>
+        <input id="expense-category-id" type="hidden">
+        <p class="inline-error" id="expense-error" role="alert" hidden></p>
+        <button class="button button-primary sheet-submit" type="submit">Save expense</button>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog" id="transaction-dialog" aria-labelledby="transaction-dialog-title">
+      <div class="sheet-heading"><div><p class="eyebrow">TRANSACTION</p><h2 id="transaction-dialog-title">Add a transaction</h2></div><button class="icon-button" type="button" data-close-dialog="transaction-dialog" aria-label="Close transaction form"><i data-lucide="x"></i></button></div>
+      <form id="transaction-form">
+        <input id="transaction-id" type="hidden">
+        <label class="field-label" for="transaction-type">Type</label><select id="transaction-type"><option value="expense">Expense</option><option value="income">Income</option></select>
+        <label class="field-label" for="transaction-amount">Amount</label><input id="transaction-amount" type="number" min="0.01" step="0.01" required>
+        <label class="field-label" for="transaction-description">Description</label><input id="transaction-description" maxlength="160" required>
+        <label class="field-label" for="transaction-date">Date</label><input id="transaction-date" type="date" required>
+        <label class="field-label" for="transaction-category">Category</label><select id="transaction-category"><option value="">No category</option></select>
+        <p class="inline-error" id="transaction-form-error" role="alert" hidden></p>
+        <button class="button button-primary sheet-submit" type="submit">Save transaction</button>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog" id="recurring-dialog" aria-labelledby="recurring-dialog-title">
+      <div class="sheet-heading"><div><p class="eyebrow">REPEATS EACH MONTH</p><h2 id="recurring-dialog-title">Add recurring item</h2></div><button class="icon-button" type="button" data-close-dialog="recurring-dialog" aria-label="Close recurring form"><i data-lucide="x"></i></button></div>
+      <form id="recurring-form">
+        <input id="recurring-id" type="hidden">
+        <label class="field-label" for="recurring-name">Name</label><input id="recurring-name" maxlength="120" placeholder="e.g. Monthly salary" required>
+        <label class="field-label" for="recurring-type">Type</label><select id="recurring-type"><option value="income">Income</option><option value="expense">Expense</option></select>
+        <label class="field-label" for="recurring-kind">Repeats as</label><select id="recurring-kind"><option value="salary">Salary</option><option value="rent">Rent</option><option value="subscription">Subscription</option><option value="bill">Bill</option></select>
+        <label class="field-label" for="recurring-amount">Amount</label><input id="recurring-amount" type="number" min="0.01" step="0.01" required>
+        <label class="field-label" for="recurring-day">Day of month (1–28)</label><input id="recurring-day" type="number" min="1" max="28" value="1" required>
+        <label class="field-label" for="recurring-starts">Starts on</label><input id="recurring-starts" type="date" required>
+        <label class="field-label" for="recurring-ends">Ends on <span class="optional-label">optional</span></label><input id="recurring-ends" type="date">
+        <label class="field-label" for="recurring-category">Category</label><select id="recurring-category"><option value="">No category</option></select>
+        <p class="inline-error" id="recurring-form-error" role="alert" hidden></p>
+        <button class="button button-primary sheet-submit" type="submit">Save recurring item</button>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog" id="loan-dialog" aria-labelledby="loan-dialog-title">
+      <div class="sheet-heading"><div><p class="eyebrow">LOAN DETAILS</p><h2 id="loan-dialog-title">Add a loan</h2></div><button class="icon-button" type="button" data-close-dialog="loan-dialog" aria-label="Close loan form"><i data-lucide="x"></i></button></div>
+      <form id="loan-form">
+        <label class="field-label" for="loan-name">Loan name</label><input id="loan-name" maxlength="120" placeholder="e.g. Car loan" required>
+        <label class="field-label" for="loan-lender">Lender</label><input id="loan-lender" maxlength="120" required>
+        <label class="field-label" for="loan-principal">Original amount</label><input id="loan-principal" type="number" min="0.01" step="0.01" required>
+        <label class="field-label" for="loan-rate">Annual interest rate (%)</label><input id="loan-rate" type="number" min="0" max="999.9999" step="0.0001" value="0" required>
+        <label class="field-label" for="loan-term">Term in months</label><input id="loan-term" type="number" min="1" max="600" required>
+        <label class="field-label" for="loan-start">Start date</label><input id="loan-start" type="date" required>
+        <label class="field-label" for="loan-due-day">Monthly due day (1–28)</label><input id="loan-due-day" type="number" min="1" max="28" value="1" required>
+        <p class="inline-error" id="loan-form-error" role="alert" hidden></p>
+        <button class="button button-primary sheet-submit" type="submit">Save loan</button>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog" id="goal-dialog" aria-labelledby="goal-dialog-title">
+      <div class="sheet-heading"><div><p class="eyebrow">A REASON TO SAVE</p><h2 id="goal-dialog-title">Add a savings goal</h2></div><button class="icon-button" type="button" data-close-dialog="goal-dialog" aria-label="Close goal form"><i data-lucide="x"></i></button></div>
+      <form id="goal-form">
+        <input id="goal-id" type="hidden">
+        <label class="field-label" for="goal-name">What are you saving for?</label><input id="goal-name" maxlength="120" placeholder="e.g. A rainy-day fund" required>
+        <label class="field-label" for="goal-target">Target amount</label><input id="goal-target" type="number" min="0.01" step="0.01" required>
+        <label class="field-label" for="goal-current">Already saved</label><input id="goal-current" type="number" min="0" step="0.01" value="0.00" required>
+        <label class="field-label" for="goal-month">Target month <span class="optional-label">optional</span></label>
+        <input id="goal-month" type="month">
+        <p class="inline-error" id="goal-form-error" role="alert" hidden></p>
+        <button class="button button-primary sheet-submit" type="submit">Save goal</button>
+      </form>
+    </dialog>
+  </body>
+</html>
