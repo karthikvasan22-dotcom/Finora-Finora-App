@@ -4,8 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: python -c "from app import create_app; from app.extensions import db; app=create_app(); app.app_context().push(); db.create_all()"
-    startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    startCommand: python -c "from app import create_app; from app.extensions import db; app=create_app(); app.app_context().push(); db.create_all()" && gunicorn --bind 0.0.0.0:$PORT wsgi:app
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
