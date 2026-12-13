@@ -2,6 +2,7 @@ services:
   - type: web
     name: finora
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements.txt
     preDeployCommand: python -c "from app import create_app; from app.extensions import db; app=create_app(); app.app_context().push(); db.create_all()"
     startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
